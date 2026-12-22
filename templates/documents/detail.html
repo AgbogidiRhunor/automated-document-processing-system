@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% load adps_extras %}
+{% block title %}{{ document.display_title }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>{{ document.display_title }}</h1>
+    <p class="muted">{{ document.original_filename }} · .{{ document.file_type }} · {{ document.size|filesizeformat }}{% if document.owner_id != request.user.pk %} · owner {{ document.owner.username }}{% endif %}</p>
+  </div>
+  <div class="form-actions wrap">
+    <a class="btn btn-ghost" href="{% url 'documents:download' document.pk %}">{% include "components/icon.html" with name="download" %} Download</a>
+    <a class="btn btn-primary" href="{% url 'review:results' document.pk %}">Results &amp; review</a>
+    {% if not document.is_active %}
+    <form method="post" action="{% url 'documents:reprocess' document.pk %}">{% csrf_token %}
+      <button class="btn btn-ghost" type="submit" data-confirm="Process this document again? Corrections you made to extracted fields are kept." data-confirm-title="Reprocess document">Reprocess</button></form>
+    {% endif %}
+    <form method="post" action="{% url 'documents:delete' document.pk %}">{% csrf_token %}
+      <button class="btn btn-danger" type="submit" data-confirm="Permanently delete this document and its extracted data?" data-confirm-title="Delete document">Delete</button></form>
+  </div>
+</div>
+
+<div class="grid-2">
+  <section class="card">
+    <h2>Status</h2>
+    <dl class="meta">
+      <dt>Processing</dt><dd>{% include "components/status_badge.html" with status=document.status label=document.get_status_display %}</dd>
+      {% if document.review_reason %}<dt>Needs review because</dt><dd>{{ document.review_reason }}</dd>{% endif %}
+      {% if document.last_error %}<dt>Error</dt><dd class="error">{{ document.last_error }}</dd>{% endif %}
+      <dt>Category</dt><dd>{{ document.category.name|default:"—" }}{% if document.category_source %} <span class="muted small">({{ document.get_category_source_display }}{% if document.category_score %}, score {{ document.category_score }}{% endif %})</span>{% endif %}</dd>
+      <dt>Pages</dt><dd>{{ document.page_count|default:"—" }}</dd>
+      <dt>OCR</dt><dd>{% if document.ocr_used %}Used{% if document.ocr_confidence is not None %} · mean confidence {{ document.ocr_confidence|floatformat:0 }}%{% endif %}{% else %}Not needed{% endif %}</dd>
+      <dt>Processing time</dt><dd>{{ document.processing_duration|duration }}</dd>
+      <dt>Uploaded</dt><dd>{{ document.uploaded_at|date:"j M Y, H:i" }}</dd>
+      <dt>Document date</dt><dd>{{ document.document_date|date:"j M Y"|default:"—" }}</dd>
+      <dt>Extracted data</dt><dd>{% if extracted %}{{ extracted.get_profile_display }} profile · {% if extracted.is_confirmed %}confirmed{% else %}not yet confirmed{% endif %}{% else %}—{% endif %}</dd>
+    </dl>
+  </section>
+  <section class="card">
+    <h2>Details</h2>
+    <form method="post" action="{% url 'documents:edit' document.pk %}">
+      {% csrf_token %}
+      {% for field in form %}{% include "components/field.html" %}{% endfor %}
+      <button class="btn btn-primary btn-sm" type="submit">Save details</button>
+    </form>
+  </section>
+</div>
+
+{% if document.is_previewable %}
+<section class="card" style="margin-top:1.25rem">
+  <h2>Preview</h2>
+  {% if document.is_image %}<img class="preview-img" src="{% url 'documents:preview' document.pk %}" alt="Preview of {{ document.original_filename }}">
+  {% else %}<iframe class="preview-frame" src="{% url 'documents:preview' document.pk %}" title="Preview"></iframe>{% endif %}
+</section>
+{% endif %}
+
+<section class="card card-flush" style="margin-top:1.25rem">
+  <div class="card-head"><h2>Processing history</h2></div>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Attempt</th><th>Status</th><th>Started</th><th>Duration</th><th>Triggered by</th><th>Error</th><th></th></tr></thead>
+    <tbody>
+    {% for job in jobs %}
+      <tr>
+        <td>#{{ job.attempt }}</td>
+        <td>{% include "components/status_badge.html" with status=job.status label=job.get_status_display %}</td>
+        <td>{{ job.started_at|date:"j M, H:i"|default:"—" }}</td>
+        <td>{{ job.duration|duration }}</td>
+        <td>{{ job.triggered_by.username|default:"system" }}</td>
+        <td class="small">{{ job.error|truncatechars:80 }}</td>
+        <td class="right"><a class="btn btn-ghost btn-sm" href="{% url 'processing:job_detail' job.pk %}">Log</a></td>
+      </tr>
+    {% empty %}<tr><td colspan="7" class="empty">No processing attempts yet.</td></tr>{% endfor %}
+    </tbody></table></div>
+</section>
+
+{% if reports %}
+<section class="card card-flush" style="margin-top:1.25rem">
+  <div class="card-head"><h2>Reports</h2></div>
+  <ul class="feed">{% for r in reports %}<li class="feed-item"><div class="feed-main"><strong>Report #{{ r.pk }}</strong> <span class="muted small">{{ r.source }} · {{ r.created_at|date:"j M Y, H:i" }}</span></div>
+    <div class="feed-actions"><a class="btn btn-ghost btn-sm" href="{% url 'processing:report_detail' r.pk %}">View</a><a class="btn btn-ghost btn-sm" href="{% url 'processing:report_download' r.pk %}">JSON</a></div></li>{% endfor %}</ul>
+</section>
+{% endif %}
+{% endblock %}

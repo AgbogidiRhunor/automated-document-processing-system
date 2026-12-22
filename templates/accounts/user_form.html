@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Edit user{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Edit {{ target.display_name }}</h1><p class="muted">@{{ target.username }} · {{ target.email }}</p></div></div>
+<section class="card card-narrow">
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {% for error in form.non_field_errors %}<p class="error">{{ error }}</p>{% endfor %}
+    {% for field in form %}{% include "components/field.html" %}{% endfor %}
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary" data-confirm="Apply these changes to {{ target.username }}?">Save</button>
+      <a class="btn btn-ghost" href="{% url 'accounts:user_list' %}">Cancel</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

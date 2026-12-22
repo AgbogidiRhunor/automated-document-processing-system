@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% load adps_extras %}
+{% block title %}Execution #{{ execution.pk }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Execution #{{ execution.pk }}{% if execution.is_test %} <span class="badge badge-info">test run</span>{% endif %}</h1>
+  <p class="muted"><a href="{% url 'workflows:detail' workflow.pk %}">{{ workflow.name }}</a> · {{ execution.document_name }} · {{ execution.created_at|date:"j M Y, H:i:s" }}</p></div>
+  <a class="btn btn-ghost" href="{% url 'workflows:detail' workflow.pk %}">Back to workflow</a></div>
+<div class="grid-2">
+  <section class="card"><h2>Result</h2>
+    <p>{% include "components/status_badge.html" with status=execution.status label=execution.get_status_display %} <span class="muted">{{ execution.duration|duration }}</span></p>
+    {% if execution.error %}<p class="error">{{ execution.error }}</p>{% endif %}
+    <h3>Conditions</h3>
+    {% if execution.condition_results %}<ul class="plain">{% for c in execution.condition_results %}<li>{% if c.matched %}✔{% else %}✘{% endif %} {{ condition_labels|get_item:c.type|default:c.type }} <span class="muted small">— {{ c.detail }}</span></li>{% endfor %}</ul>
+    {% else %}<p class="muted">No conditions (always runs).</p>{% endif %}
+  </section>
+  <section class="card"><h2>Actions</h2>
+    {% if execution.steps %}<ol class="flow">{% for s in execution.steps %}
+      <li class="flow-step flow-action"><span class="flow-tag">{{ s.order }}</span> {{ action_labels|get_item:s.type|default:s.type }}
+        {% include "components/status_badge.html" with status=s.status label=s.status %}<div class="muted small">{{ s.message }}</div></li>{% endfor %}</ol>
+    {% else %}<p class="muted">No actions ran{% if execution.status == "skipped" %} because the conditions were not met{% endif %}.</p>{% endif %}
+  </section>
+</div>
+{% endblock %}

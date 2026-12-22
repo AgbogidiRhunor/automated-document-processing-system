@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}{% if workflow %}Edit workflow{% else %}New workflow{% endif %}{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/workflow_builder.css' %}">{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>{% if workflow %}Edit workflow{% else %}Visual workflow builder{% endif %}</h1>
+  <p class="muted">Build the steps top to bottom. Saved workflows run on the real backend engine; use “Test run” on the workflow page to preview a run.</p></div></div>
+
+{% if errors %}<div class="message message-error"><div><strong>Please fix the following:</strong><ul class="plain">{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul></div></div>{% endif %}
+
+<form method="post" id="wf-form" novalidate>
+  {% csrf_token %}
+  <input type="hidden" name="trigger_config" id="wf-trigger-config">
+  <input type="hidden" name="conditions" id="wf-conditions">
+  <input type="hidden" name="actions" id="wf-actions">
+
+  <div class="grid-main">
+    <div id="wf-builder">
+      <section class="card">
+        <div class="grid-2">
+          <div class="field"><label for="wf-name">Workflow name</label><input class="input" id="wf-name" name="name" maxlength="120" value="{{ initial.name }}" required></div>
+          <div class="field"><label for="wf-desc">Description</label><input class="input" id="wf-desc" name="description" maxlength="300" value="{{ initial.description }}"></div>
+        </div>
+        <div class="form-actions wrap">
+          <label class="check-label"><input type="checkbox" class="checkbox" name="is_active" {% if initial.is_active %}checked{% endif %}> <span>Active (runs automatically)</span></label>
+          {% if can_global %}<label class="check-label"><input type="checkbox" class="checkbox" name="is_global" {% if initial.is_global %}checked{% endif %}> <span>Global (applies to all users’ documents)</span></label>{% endif %}
+        </div>
+      </section>
+
+      <div class="wf-connector"></div>
+      <section class="card wf-block wf-trigger">
+        <div class="wf-block-head"><span class="flow-tag">1 · Trigger</span><span class="muted small">What starts this workflow?</span></div>
+        <select class="select" id="wf-trigger"></select>
+        <p class="muted small" id="wf-trigger-help"></p>
+        <div id="wf-schedule" class="wf-fields" hidden></div>
+      </section>
+
+      <div class="wf-connector"></div>
+      <section class="card wf-block wf-conditions">
+        <div class="wf-block-head"><span class="flow-tag">2 · Conditions</span><span class="muted small">All must match. Leave empty to always run.</span></div>
+        <div id="wf-condition-list"></div>
+        <button type="button" class="btn btn-ghost btn-sm" id="wf-add-condition">+ Add condition</button>
+      </section>
+
+      <div class="wf-connector"></div>
+      <section class="card wf-block wf-actions">
+        <div class="wf-block-head"><span class="flow-tag">3 · Actions</span><span class="muted small">Executed in order. Drag the handle or use the arrows.</span></div>
+        <div id="wf-action-list"></div>
+        <button type="button" class="btn btn-ghost btn-sm" id="wf-add-action">+ Add action</button>
+      </section>
+    </div>
+
+    <aside>
+      <section class="card wf-summary">
+        <h2>Summary</h2>
+        <ol class="flow" id="wf-summary"></ol>
+      </section>
+      <div class="form-actions" style="margin-top:1rem">
+        <button class="btn btn-primary" type="submit" id="wf-save">Save workflow</button>
+        <a class="btn btn-ghost" href="{% if workflow %}{% url 'workflows:detail' workflow.pk %}{% else %}{% url 'workflows:list' %}{% endif %}">Cancel</a>
+      </div>
+    </aside>
+  </div>
+</form>
+{{ schema|json_script:"wf-schema" }}
+{{ initial|json_script:"wf-initial" }}
+{% endblock %}
+{% block extra_js %}<script src="{% static 'js/workflow_builder.js' %}" defer></script>{% endblock %}

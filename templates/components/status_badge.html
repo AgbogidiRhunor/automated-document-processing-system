@@ -1,0 +1,2 @@
+{# usage: {% include "components/status_badge.html" with status="completed" label="Completed" %} #}
+<span class="badge badge-{{ status }}">{{ label|default:status }}</span>

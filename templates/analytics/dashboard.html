@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% load static adps_extras %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Dashboard</h1><p class="muted">Your documents · {{ r.label }}</p></div>{% include "components/date_filter.html" %}</div>
+{% with o=stats.overview %}
+<div class="stat-row">
+  {% include "components/stat_card.html" with label="Documents uploaded" value=o.total %}
+  {% include "components/stat_card.html" with label="Completed" value=o.completed tone="success" %}
+  {% include "components/stat_card.html" with label="Pending" value=o.pending %}
+  {% include "components/stat_card.html" with label="Requires review" value=o.review tone="warning" %}
+  {% include "components/stat_card.html" with label="Failed" value=o.failed tone="danger" %}
+  {% include "components/stat_card.html" with label="Success rate" value=o.success_rate|default_if_none:"—" hint="Completed ÷ finished (completed + review + failed), %" %}
+</div>
+{% endwith %}
+<div class="grid-main" style="margin-top:1.25rem">
+  {% include "components/chart_card.html" with title="Documents over time" chart_id="time" %}
+  {% include "components/chart_card.html" with title="By category" chart_id="category" %}
+</div>
+<div class="grid-2" style="margin-top:1.25rem">
+  {% include "components/chart_card.html" with title="Processing status" chart_id="status" %}
+  <section class="card card-flush">
+    <div class="card-head"><h2>Recent uploads</h2><a class="small" href="{% url 'documents:library' %}">View all</a></div>
+    <ul class="feed">
+    {% for d in stats.recent_docs %}<li class="feed-item"><div class="feed-main"><a href="{{ d.get_absolute_url }}"><strong>{{ d.display_title|truncatechars:40 }}</strong></a><div class="muted small">{{ d.category.name|default:"Uncategorized" }} · {{ d.uploaded_at|timesince }} ago</div></div>{% include "components/status_badge.html" with status=d.status label=d.get_status_display %}</li>
+    {% empty %}<li class="empty">No uploads yet. <a href="{% url 'documents:upload' %}">Upload a document</a></li>{% endfor %}
+    </ul>
+  </section>
+</div>
+<section class="card card-flush" style="margin-top:1.25rem">
+  <div class="card-head"><h2>Recent processing activity</h2><a class="small" href="{% url 'processing:history' %}">Full history</a></div>
+  <div class="table-wrap"><table class="table"><thead><tr><th>Document</th><th>Attempt</th><th>Status</th><th>Finished</th><th>Duration</th></tr></thead><tbody>
+  {% for job in stats.recent_jobs %}<tr><td><a href="{% url 'processing:job_detail' job.pk %}">{{ job.document.display_title|truncatechars:44 }}</a></td><td>#{{ job.attempt }}</td>
+    <td>{% include "components/status_badge.html" with status=job.status label=job.get_status_display %}</td><td>{% if job.finished_at %}{{ job.finished_at|timesince }} ago{% else %}—{% endif %}</td><td>{{ job.duration|duration }}</td></tr>
+  {% empty %}<tr><td colspan="5" class="empty">No processing activity yet.</td></tr>{% endfor %}</tbody></table></div>
+</section>
+{{ charts|json_script:"charts-data" }}
+{% endblock %}
+{% block extra_js %}<script src="{% static 'vendor/chart.umd.js' %}"></script><script src="{% static 'js/charts.js' %}" defer></script>{% endblock %}

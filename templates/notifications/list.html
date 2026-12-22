@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Notifications{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Notifications</h1><p class="muted">Updates about your uploads, processing and workflows.</p></div>
+  <form method="post" action="{% url 'notifications:mark_all_read' %}">{% csrf_token %}<button class="btn btn-ghost" type="submit">Mark all as read</button></form>
+</div>
+<div class="seg" style="margin-bottom:1rem">
+  <a class="{% if request.GET.filter != 'unread' %}active{% endif %}" href="?">All</a>
+  <a class="{% if request.GET.filter == 'unread' %}active{% endif %}" href="?filter=unread">Unread</a>
+</div>
+<section class="card card-flush">
+  <ul class="feed">
+  {% for n in notifications %}
+    <li class="feed-item {% if not n.is_read %}unread{% endif %}">
+      <div class="feed-main">
+        <strong>{{ n.title }}</strong>
+        {% if n.message %}<div class="muted small">{{ n.message }}</div>{% endif %}
+        <div class="muted small">{{ n.get_type_display }} · {{ n.created_at|timesince }} ago</div>
+      </div>
+      <form method="post" action="{% url 'notifications:mark_read' n.pk %}" class="feed-actions">
+        {% csrf_token %}
+        {% if n.link %}<button class="btn btn-ghost btn-sm" name="open" value="1" type="submit">Open</button>{% endif %}
+        {% if not n.is_read %}<button class="btn btn-ghost btn-sm" type="submit">Mark read</button>{% endif %}
+      </form>
+    </li>
+  {% empty %}
+    <li class="empty">You have no notifications.</li>
+  {% endfor %}
+  </ul>
+</section>
+{% include "components/pagination.html" %}
+{% endblock %}

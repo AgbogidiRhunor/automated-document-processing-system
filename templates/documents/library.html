@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% load adps_extras %}
+{% block title %}Document library{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Document library</h1><p class="muted">{{ page_obj.paginator.count }} document{{ page_obj.paginator.count|pluralize }}{% if scope_all %} across all users{% endif %}</p></div>
+  <div class="form-actions">
+    {% if request.user.is_administrator %}
+      <a class="btn btn-ghost" href="?{% if scope_all %}{% else %}scope=all{% endif %}">{% if scope_all %}Show only mine{% else %}Show all users{% endif %}</a>
+    {% endif %}
+    <a class="btn btn-primary" href="{% url 'documents:upload' %}">Upload documents</a>
+  </div>
+</div>
+
+<form method="get" class="card filter-card">
+  {% if scope_all %}<input type="hidden" name="scope" value="all">{% endif %}
+  <div class="filter-grid">
+    <input class="input" type="search" name="q" value="{{ request.GET.q }}" placeholder="Search filename, text, invoice number, vendor…">
+    <select class="select" name="category">
+      <option value="">All categories</option>
+      <option value="none" {% if request.GET.category == "none" %}selected{% endif %}>Uncategorized</option>
+      {% for c in categories %}<option value="{{ c.pk }}" {% if request.GET.category == c.pk|stringformat:"s" %}selected{% endif %}>{{ c.name }}</option>{% endfor %}
+    </select>
+    <select class="select" name="status">
+      <option value="">Any status</option>
+      {% for value, label in statuses %}<option value="{{ value }}" {% if request.GET.status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+    <select class="select" name="file_type">
+      <option value="">Any file type</option>
+      {% for t in file_types %}<option value="{{ t }}" {% if request.GET.file_type == t %}selected{% endif %}>.{{ t }}</option>{% endfor %}
+    </select>
+    <select class="select" name="collection">
+      <option value="">Any collection</option>
+      {% for c in collections %}<option value="{{ c.pk }}" {% if request.GET.collection == c.pk|stringformat:"s" %}selected{% endif %}>{{ c.name }}</option>{% endfor %}
+    </select>
+    <select class="select" name="sort">
+      <option value="newest" {% if request.GET.sort == "newest" %}selected{% endif %}>Newest first</option>
+      <option value="oldest" {% if request.GET.sort == "oldest" %}selected{% endif %}>Oldest first</option>
+      <option value="name" {% if request.GET.sort == "name" %}selected{% endif %}>Name</option>
+      <option value="size" {% if request.GET.sort == "size" %}selected{% endif %}>Largest</option>
+      <option value="status" {% if request.GET.sort == "status" %}selected{% endif %}>Status</option>
+    </select>
+    <label class="inline-field">Uploaded from <input class="input" type="date" name="uploaded_from" value="{{ request.GET.uploaded_from }}"></label>
+    <label class="inline-field">to <input class="input" type="date" name="uploaded_to" value="{{ request.GET.uploaded_to }}"></label>
+    <label class="inline-field">Document date from <input class="input" type="date" name="doc_from" value="{{ request.GET.doc_from }}"></label>
+    <label class="inline-field">to <input class="input" type="date" name="doc_to" value="{{ request.GET.doc_to }}"></label>
+  </div>
+  <div class="form-actions">
+    <button class="btn btn-primary btn-sm" type="submit">Apply filters</button>
+    {% if filters_active %}<a class="btn btn-ghost btn-sm" href="{% url 'documents:library' %}{% if scope_all %}?scope=all{% endif %}">Clear</a>{% endif %}
+  </div>
+</form>
+
+<section class="card card-flush">
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Document</th>{% if scope_all %}<th>Owner</th>{% endif %}<th>Category</th><th>Type</th><th>Size</th><th>Status</th><th>Uploaded</th></tr></thead>
+      <tbody>
+      {% for d in documents %}
+        <tr>
+          <td><a href="{{ d.get_absolute_url }}"><strong>{{ d.display_title }}</strong></a>
+            {% if d.title %}<div class="muted small">{{ d.original_filename }}</div>{% endif %}
+            {% if d.collection %}<div class="muted small">{% include "components/icon.html" with name="folder" %} {{ d.collection.name }}</div>{% endif %}</td>
+          {% if scope_all %}<td>{{ d.owner.username }}</td>{% endif %}
+          <td>{{ d.category.name|default:"—" }}</td>
+          <td>.{{ d.file_type }}</td>
+          <td>{{ d.size|filesizeformat }}</td>
+          <td>{% include "components/status_badge.html" with status=d.status label=d.get_status_display %}</td>
+          <td class="nowrap">{{ d.uploaded_at|date:"j M Y, H:i" }}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="7" class="empty">{% if filters_active %}No documents match your filters.{% else %}No documents yet. <a href="{% url 'documents:upload' %}">Upload your first one.</a>{% endif %}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% include "components/pagination.html" %}
+{% endblock %}

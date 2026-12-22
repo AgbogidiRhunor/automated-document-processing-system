@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Workflows{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Workflows</h1><p class="muted">Automate what happens when documents are uploaded, classified, processed or on a schedule.</p></div>
+  <div class="form-actions">
+    {% if request.user.is_administrator %}<a class="btn btn-ghost" href="?{% if scope_all %}{% else %}scope=all{% endif %}">{% if scope_all %}Show only mine{% else %}Show all users{% endif %}</a>{% endif %}
+    {% if can_create %}<a class="btn btn-primary" href="{% url 'workflows:create' %}">New workflow</a>{% endif %}
+  </div></div>
+<section class="card card-flush"><div class="table-wrap"><table class="table">
+  <thead><tr><th>Workflow</th>{% if scope_all %}<th>Owner</th>{% endif %}<th>Trigger</th><th>Steps</th><th>Runs</th><th>Last run</th><th>Status</th><th></th></tr></thead>
+  <tbody>
+  {% for w in workflows %}
+    <tr>
+      <td><a href="{% url 'workflows:detail' w.pk %}"><strong>{{ w.name }}</strong></a>{% if w.is_global %} <span class="badge badge-info">Global</span>{% endif %}<div class="muted small">{{ w.description }}</div></td>
+      {% if scope_all %}<td>{{ w.owner.username }}</td>{% endif %}
+      <td>{{ w.get_trigger_type_display }}</td>
+      <td>{{ w.conditions|length }} condition{{ w.conditions|length|pluralize }} · {{ w.action_count }} action{{ w.action_count|pluralize }}</td>
+      <td>{{ w.exec_count }}</td>
+      <td class="nowrap">{{ w.last_run_at|date:"j M, H:i"|default:"—" }}</td>
+      <td>{% if w.is_active %}{% include "components/status_badge.html" with status="active" label="Active" %}{% else %}{% include "components/status_badge.html" with status="inactive" label="Inactive" %}{% endif %}</td>
+      <td class="right nowrap">
+        <form method="post" action="{% url 'workflows:toggle' w.pk %}" style="display:inline">{% csrf_token %}<button class="btn btn-ghost btn-sm" type="submit">{% if w.is_active %}Deactivate{% else %}Activate{% endif %}</button></form>
+        <a class="btn btn-ghost btn-sm" href="{% url 'workflows:edit' w.pk %}">Edit</a>
+      </td>
+    </tr>
+  {% empty %}<tr><td colspan="8" class="empty">No workflows yet.{% if can_create %} <a href="{% url 'workflows:create' %}">Create your first workflow.</a>{% endif %}</td></tr>{% endfor %}
+  </tbody></table></div></section>
+{% endblock %}

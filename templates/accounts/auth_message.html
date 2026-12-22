@@ -1,0 +1,7 @@
+{% extends "auth_base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<h1>{{ title }}</h1>
+<p class="muted">{{ message }}</p>
+<p><a href="{% url 'accounts:login' %}">Back to sign in</a></p>
+{% endblock %}

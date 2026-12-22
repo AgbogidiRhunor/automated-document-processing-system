@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Audit log{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Audit log</h1><p class="muted">Append-only record of important activity. {{ page_obj.paginator.count }} entr{{ page_obj.paginator.count|pluralize:"y,ies" }}.</p></div></div>
+<form method="get" class="filters">
+  <input class="input" type="search" name="q" value="{{ request.GET.q }}" placeholder="Search user, document or IP">
+  <select class="select" name="action">
+    <option value="">All actions</option>
+    {% for value, label in actions %}<option value="{{ value }}" {% if request.GET.action == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+  </select>
+  <button class="btn btn-ghost" type="submit">Filter</button>
+</form>
+<section class="card card-flush">
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Time</th><th>User</th><th>Action</th><th>Document</th><th>IP</th><th>Details</th></tr></thead>
+      <tbody>
+      {% for entry in logs %}
+        <tr>
+          <td class="nowrap">{{ entry.created_at|date:"Y-m-d H:i:s" }}</td>
+          <td>{{ entry.username_snapshot|default:"—" }}</td>
+          <td>{{ entry.get_action_display }}</td>
+          <td>{{ entry.document_name|default:"—" }}</td>
+          <td>{{ entry.ip_address|default:"—" }}</td>
+          <td>{% if entry.details %}<code class="small">{{ entry.details }}</code>{% else %}—{% endif %}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="6" class="empty">No audit entries match your filters.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% include "components/pagination.html" %}
+{% endblock %}

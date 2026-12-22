@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% load static adps_extras %}
+{% block title %}Analytics{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Analytics &amp; reports</h1><p class="muted">{{ r.label }}</p></div>
+  {% include "components/date_filter.html" %}
+</div>
+<div class="form-actions wrap" style="margin-bottom:1rem">
+  <a class="btn btn-ghost btn-sm" href="{% url 'analytics:export' 'csv' %}?{{ r.query }}&report=summary">{% include "components/icon.html" with name="download" %} Summary CSV</a>
+  <a class="btn btn-ghost btn-sm" href="{% url 'analytics:export' 'pdf' %}?{{ r.query }}&report=summary">{% include "components/icon.html" with name="download" %} Summary PDF</a>
+  <a class="btn btn-ghost btn-sm" href="{% url 'analytics:export' 'csv' %}?{{ r.query }}&report=documents">{% include "components/icon.html" with name="download" %} Documents CSV</a>
+</div>
+{% with o=stats.overview %}
+<div class="stat-row">
+  {% include "components/stat_card.html" with label="Uploaded" value=o.total %}
+  {% include "components/stat_card.html" with label="Completed" value=o.completed tone="success" %}
+  {% include "components/stat_card.html" with label="Requires review" value=o.review tone="warning" %}
+  {% include "components/stat_card.html" with label="Failed" value=o.failed tone="danger" %}
+  {% include "components/stat_card.html" with label="Success rate" value=o.success_rate|default_if_none:"—" hint="%" %}
+  {% include "components/stat_card.html" with label="Avg. processing" value=o.avg_duration|duration %}
+</div>
+{% endwith %}
+<div class="grid-2" style="margin-top:1.25rem">
+  {% include "components/chart_card.html" with title="Documents processed over time" chart_id="time" %}
+  {% include "components/chart_card.html" with title="Processing success and failure" chart_id="outcome" %}
+  {% include "components/chart_card.html" with title="By category" chart_id="category" %}
+  {% include "components/chart_card.html" with title="By file type" chart_id="filetype" %}
+</div>
+{{ charts|json_script:"charts-data" }}
+{% endblock %}
+{% block extra_js %}<script src="{% static 'vendor/chart.umd.js' %}"></script><script src="{% static 'js/charts.js' %}" defer></script>{% endblock %}

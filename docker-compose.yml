@@ -1,0 +1,30 @@
+# Local full stack: PostgreSQL + Redis + web + worker + beat (documents on a shared volume).
+services:
+  db:
+    image: postgres:16
+    environment: {POSTGRES_DB: adps, POSTGRES_USER: adps, POSTGRES_PASSWORD: adps}
+    volumes: [pgdata:/var/lib/postgresql/data]
+  redis:
+    image: redis:7
+  web: &app
+    build: .
+    environment: &env
+      SECRET_KEY: local-compose-secret-change-me
+      DATABASE_URL: postgres://adps:adps@db:5432/adps
+      REDIS_URL: redis://redis:6379/0
+      MEDIA_ROOT: /data/private_media
+      ALLOWED_HOSTS: localhost,127.0.0.1
+      SECURE_SSL_REDIRECT: "False"
+      SERVICE_ROLE: web
+    volumes: [media:/data]
+    ports: ["8000:8000"]
+    depends_on: [db, redis]
+  worker:
+    <<: *app
+    ports: []
+    environment: {<<: *env, SERVICE_ROLE: worker}
+  beat:
+    <<: *app
+    ports: []
+    environment: {<<: *env, SERVICE_ROLE: beat}
+volumes: {pgdata: {}, media: {}}

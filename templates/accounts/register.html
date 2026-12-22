@@ -1,0 +1,13 @@
+{% extends "auth_base.html" %}
+{% block title %}Create account{% endblock %}
+{% block content %}
+<h1>Create your account</h1>
+<p class="muted">Upload and automate your document processing.</p>
+<form method="post" novalidate>
+  {% csrf_token %}
+  {% for error in form.non_field_errors %}<p class="error">{{ error }}</p>{% endfor %}
+  {% for field in form %}{% include "components/field.html" %}{% endfor %}
+  <button type="submit" class="btn btn-primary btn-block">Create account</button>
+</form>
+<p class="auth-links"><a href="{% url 'accounts:login' %}">Already have an account? Sign in</a></p>
+{% endblock %}

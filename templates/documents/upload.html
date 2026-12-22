@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Upload documents{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Upload documents</h1><p class="muted">PDF, Word, Excel, CSV, text and images (PNG, JPG, TIFF, BMP, WebP). Up to {{ max_mb }} MB each, {{ max_files }} files at a time. Documents are processed automatically.</p></div></div>
+
+<form method="post" enctype="multipart/form-data" id="upload-form" data-upload-url="{% url 'documents:upload' %}" data-max-files="{{ max_files }}" data-max-mb="{{ max_mb }}">
+  {% csrf_token %}
+  <section class="card">
+    <div class="dropzone" id="dropzone" tabindex="0">
+      <div class="dropzone-icon">{% include "components/icon.html" with name="upload" %}</div>
+      <p><strong>Drag and drop files here</strong><br><span class="muted">or choose files from your computer</span></p>
+      <input type="file" name="files" id="file-input" multiple accept=".pdf,.docx,.doc,.xlsx,.csv,.txt,.png,.jpg,.jpeg,.tif,.tiff,.bmp,.webp">
+    </div>
+    <ul class="upload-list" id="upload-list"></ul>
+    <div class="grid-2" style="margin-top:1rem">
+      {% include "components/field.html" with field=form.category %}
+      {% include "components/field.html" with field=form.collection %}
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary" id="upload-submit">Upload and process</button>
+      <a class="btn btn-ghost" href="{% url 'documents:library' %}">Go to library</a>
+    </div>
+  </section>
+</form>
+{% endblock %}
+{% block extra_js %}{% load static %}<script src="{% static 'js/upload.js' %}" defer></script>{% endblock %}

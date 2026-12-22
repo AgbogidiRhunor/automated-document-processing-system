@@ -1,0 +1,7 @@
+{% extends "auth_base.html" %}
+{% block title %}Too many requests{% endblock %}
+{% block content %}
+<h1>Too many attempts</h1>
+<p class="muted">Please wait a few minutes before trying again.</p>
+<p><a href="{% url 'accounts:login' %}">Back to sign in</a></p>
+{% endblock %}

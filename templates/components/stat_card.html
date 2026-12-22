@@ -1,0 +1,6 @@
+{# usage: {% include "components/stat_card.html" with label="Total" value=stats.total hint="..." tone="success" %} #}
+<div class="card stat {% if tone %}stat-{{ tone }}{% endif %}">
+  <div class="stat-label">{{ label }}</div>
+  <div class="stat-value">{{ value|default_if_none:"—" }}</div>
+  {% if hint %}<div class="stat-hint">{{ hint }}</div>{% endif %}
+</div>

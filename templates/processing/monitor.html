@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% load adps_extras %}
+{% block title %}Job monitoring{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Processing job monitoring</h1><p class="muted">All jobs across all users. Failed jobs can be retried safely.</p></div></div>
+<div class="stat-row">
+  {% for v, l in statuses %}<div class="card stat"><div class="stat-label">{{ l }}</div><div class="stat-value">{{ counts|get_item:v|default:0 }}</div></div>{% endfor %}
+</div>
+<section class="card" style="margin:1.25rem 0">
+  <h2>Recurring failures (last 30 days)</h2>
+  {% if recurring_failures %}<table class="table"><thead><tr><th>Error</th><th class="right">Occurrences</th></tr></thead><tbody>
+  {% for f in recurring_failures %}<tr><td>{{ f.error }}</td><td class="right">{{ f.n }}</td></tr>{% endfor %}</tbody></table>
+  {% else %}<p class="muted">No failures recorded. 🎉</p>{% endif %}
+</section>
+<form method="get" class="filters">
+  <input class="input" type="search" name="q" value="{{ request.GET.q }}" placeholder="Search filename or user">
+  <select class="select" name="status"><option value="">Any status</option>{% for v, l in statuses %}<option value="{{ v }}" {% if request.GET.status == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+  <select class="select" name="file_type"><option value="">Any type</option>{% for t in file_types %}<option value="{{ t }}" {% if request.GET.file_type == t %}selected{% endif %}>.{{ t }}</option>{% endfor %}</select>
+  <button class="btn btn-ghost" type="submit">Filter</button>
+</form>
+<section class="card card-flush"><div class="table-wrap"><table class="table">
+  <thead><tr><th>Job</th><th>Document</th><th>Owner</th><th>Status</th><th>Created</th><th>Duration</th><th>Error</th><th></th></tr></thead>
+  <tbody>
+  {% for job in jobs %}
+    <tr><td>#{{ job.pk }} <span class="muted small">(attempt {{ job.attempt }})</span></td>
+      <td><a href="{{ job.document.get_absolute_url }}">{{ job.document.display_title|truncatechars:34 }}</a></td>
+      <td>{{ job.document.owner.username }}</td>
+      <td>{% include "components/status_badge.html" with status=job.status label=job.get_status_display %}</td>
+      <td class="nowrap">{{ job.created_at|date:"j M, H:i" }}</td><td>{{ job.duration|duration }}</td>
+      <td class="small">{{ job.error|truncatechars:70 }}</td>
+      <td class="right nowrap"><a class="btn btn-ghost btn-sm" href="{% url 'processing:job_detail' job.pk %}">Log</a>
+        {% if job.status == "failed" %}<form method="post" action="{% url 'processing:retry' job.pk %}" style="display:inline">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="btn btn-ghost btn-sm" type="submit">Retry</button></form>{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="8" class="empty">No jobs match.</td></tr>{% endfor %}
+  </tbody></table></div></section>
+{% include "components/pagination.html" %}
+{% endblock %}

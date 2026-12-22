@@ -1,0 +1,5 @@
+{# usage: {% include "components/chart_card.html" with title="..." chart_id="x" %} #}
+<section class="card">
+  <h2>{{ title }}</h2>
+  <div class="chart-wrap"><canvas data-chart="{{ chart_id }}"></canvas></div>
+</section>

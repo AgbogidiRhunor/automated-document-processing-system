@@ -1,0 +1,47 @@
+# Render Blueprint: one Docker web service that also runs the Celery worker and
+# beat (SERVICE_ROLE=all) on a persistent disk, plus PostgreSQL and Redis.
+#
+# Web and worker MUST share document storage. Running them as separate services
+# requires S3-compatible storage (USE_S3=True, see README) because Render
+# services do not share disks.
+databases:
+  - name: adps-db
+    plan: basic-256mb
+    databaseName: adps
+    user: adps
+
+services:
+  - type: keyvalue
+    name: adps-redis
+    plan: starter
+    maxmemoryPolicy: noeviction
+    ipAllowList: []          # internal connections only
+
+  - type: web
+    name: adps
+    runtime: docker
+    plan: standard           # disks need a paid plan; OCR needs >= 1-2 GB RAM
+    healthCheckPath: /healthz/
+    disk:
+      name: adps-documents
+      mountPath: /data
+      sizeGB: 10
+    envVars:
+      - key: SERVICE_ROLE
+        value: all
+      - key: DJANGO_SETTINGS_MODULE
+        value: config.settings.prod
+      - key: SECRET_KEY
+        generateValue: true
+      - key: MEDIA_ROOT
+        value: /data/private_media
+      - key: DATABASE_URL
+        fromDatabase: {name: adps-db, property: connectionString}
+      - key: REDIS_URL
+        fromService: {type: keyvalue, name: adps-redis, property: connectionString}
+      - key: TRUSTED_PROXY_COUNT
+        value: "1"
+      - key: CELERY_CONCURRENCY
+        value: "2"
+      - key: WEB_CONCURRENCY
+        value: "2"

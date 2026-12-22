@@ -1,0 +1,34 @@
+{% with current=request.resolver_match.view_name %}
+<aside class="sidebar" id="sidebar">
+  <div class="brand"><span class="brand-mark">A</span> ADPS</div>
+  <nav class="nav">
+    <a href="{% url 'dashboard' %}" class="{% if current == 'dashboard' %}active{% endif %}">{% include "components/icon.html" with name="dashboard" %} Dashboard</a>
+
+    <span class="nav-label">Documents</span>
+    <a href="{% url 'documents:library' %}" class="{% if current == 'documents:library' or current == 'documents:detail' or current == 'review:results' %}active{% endif %}">{% include "components/icon.html" with name="file" %} Library</a>
+    <a href="{% url 'documents:upload' %}" class="{% if current == 'documents:upload' %}active{% endif %}">{% include "components/icon.html" with name="upload" %} Upload</a>
+    <a href="{% url 'documents:collections' %}" class="{% if current == 'documents:collections' %}active{% endif %}">{% include "components/icon.html" with name="folder" %} Collections</a>
+
+    <span class="nav-label">Automation</span>
+    <a href="{% url 'workflows:list' %}" class="{% if current|slice:':10' == 'workflows:' %}active{% endif %}">{% include "components/icon.html" with name="workflow" %} Workflows</a>
+    <a href="{% url 'processing:history' %}" class="{% if current == 'processing:history' or current == 'processing:activity' or current == 'processing:job_detail' %}active{% endif %}">{% include "components/icon.html" with name="clock" %} History</a>
+    <a href="{% url 'notifications:list' %}" class="{% if current == 'notifications:list' %}active{% endif %}">{% include "components/icon.html" with name="bell" %} Notifications
+      {% if unread_notifications %}<span class="count-pill" data-notify-badge>{{ unread_notifications }}</span>{% else %}<span class="count-pill" data-notify-badge hidden>0</span>{% endif %}</a>
+    <a href="{% url 'analytics:report' %}" class="{% if current == 'analytics:report' %}active{% endif %}">{% include "components/icon.html" with name="chart" %} Analytics</a>
+
+    <span class="nav-label">Account</span>
+    <a href="{% url 'accounts:profile' %}" class="{% if current == 'accounts:profile' %}active{% endif %}">{% include "components/icon.html" with name="user" %} Profile</a>
+    <a href="{% url 'accounts:password_change' %}" class="{% if current == 'accounts:password_change' %}active{% endif %}">{% include "components/icon.html" with name="key" %} Password</a>
+
+    {% if request.user.is_administrator %}
+    <span class="nav-label">Administration</span>
+    <a href="{% url 'analytics:admin_dashboard' %}" class="{% if current == 'analytics:admin_dashboard' %}active{% endif %}">{% include "components/icon.html" with name="activity" %} Admin dashboard</a>
+    <a href="{% url 'accounts:user_list' %}" class="{% if current == 'accounts:user_list' or current == 'accounts:user_edit' %}active{% endif %}">{% include "components/icon.html" with name="users" %} Users</a>
+    <a href="{% url 'classification:category_list' %}" class="{% if current|slice:':15' == 'classification:' %}active{% endif %}">{% include "components/icon.html" with name="tag" %} Categories</a>
+    <a href="{% url 'extraction:rule_list' %}" class="{% if current|slice:':11' == 'extraction:' %}active{% endif %}">{% include "components/icon.html" with name="sliders" %} Extraction rules</a>
+    <a href="{% url 'processing:monitor' %}" class="{% if current == 'processing:monitor' %}active{% endif %}">{% include "components/icon.html" with name="activity" %} Job monitoring</a>
+    <a href="{% url 'audit:log_list' %}" class="{% if current == 'audit:log_list' %}active{% endif %}">{% include "components/icon.html" with name="shield" %} Audit log</a>
+    {% endif %}
+  </nav>
+</aside>
+{% endwith %}

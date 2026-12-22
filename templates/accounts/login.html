@@ -1,0 +1,18 @@
+{% extends "auth_base.html" %}
+{% block title %}Sign in{% endblock %}
+{% block content %}
+<h1>Sign in</h1>
+<p class="muted">Welcome back. Sign in to manage your documents.</p>
+<form method="post" novalidate>
+  {% csrf_token %}
+  <input type="hidden" name="next" value="{{ next }}">
+  {% for error in form.non_field_errors %}<p class="error">{{ error }}</p>{% endfor %}
+  {% include "components/field.html" with field=form.username %}
+  {% include "components/field.html" with field=form.password %}
+  <button type="submit" class="btn btn-primary btn-block">Sign in</button>
+</form>
+<p class="auth-links">
+  <a href="{% url 'accounts:password_reset' %}">Forgot password?</a>
+  <a href="{% url 'accounts:register' %}">Create an account</a>
+</p>
+{% endblock %}

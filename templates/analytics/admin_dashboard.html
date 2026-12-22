@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% load static adps_extras %}
+{% block title %}Admin dashboard{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Administration dashboard</h1><p class="muted">System-wide · {{ r.label }}</p></div>{% include "components/date_filter.html" %}</div>
+<div class="form-actions wrap" style="margin-bottom:1rem">
+  <a class="btn btn-ghost btn-sm" href="{% url 'analytics:admin_export' 'csv' %}?{{ r.query }}&report=summary">{% include "components/icon.html" with name="download" %} Summary CSV</a>
+  <a class="btn btn-ghost btn-sm" href="{% url 'analytics:admin_export' 'pdf' %}?{{ r.query }}&report=summary">{% include "components/icon.html" with name="download" %} Summary PDF</a>
+  <a class="btn btn-ghost btn-sm" href="{% url 'analytics:admin_export' 'csv' %}?{{ r.query }}&report=documents">{% include "components/icon.html" with name="download" %} All documents CSV</a>
+</div>
+{% with o=stats.overview %}
+<div class="stat-row">
+  {% include "components/stat_card.html" with label="Registered users" value=stats.users_total hint=stats.users_new|stringformat:"s"|add:" new in range" %}
+  {% include "components/stat_card.html" with label="Documents uploaded" value=o.total %}
+  {% include "components/stat_card.html" with label="Successful" value=o.completed tone="success" %}
+  {% include "components/stat_card.html" with label="Failed" value=o.failed tone="danger" %}
+  {% include "components/stat_card.html" with label="Avg. processing" value=o.avg_duration|duration %}
+  {% include "components/stat_card.html" with label="Avg. OCR time" value=stats.avg_ocr_duration|duration %}
+</div>
+{% endwith %}
+<div class="grid-2" style="margin-top:1.25rem">
+  {% include "components/chart_card.html" with title="Documents processed over time" chart_id="time" %}
+  {% include "components/chart_card.html" with title="Processing failure trend" chart_id="failure_trend" %}
+  {% include "components/chart_card.html" with title="Most processed categories" chart_id="processed_categories" %}
+  {% include "components/chart_card.html" with title="Success vs failure per day" chart_id="outcome" %}
+  {% include "components/chart_card.html" with title="Workflow executions by status" chart_id="workflows" %}
+  {% include "components/chart_card.html" with title="Most executed workflows" chart_id="top_workflows" %}
+  {% include "components/chart_card.html" with title="Most frequently failing file types" chart_id="failing_types" %}
+  {% include "components/chart_card.html" with title="By file type" chart_id="filetype" %}
+</div>
+<div class="grid-2" style="margin-top:1.25rem">
+  <section class="card card-flush"><div class="card-head"><h2>User activity</h2></div>
+    <table class="table"><thead><tr><th>User</th><th>Documents</th><th>Last upload</th></tr></thead><tbody>
+    {% for u in stats.top_users %}<tr><td>{{ u.label }}</td><td>{{ u.value }}</td><td>{{ u.last|date:"j M Y, H:i" }}</td></tr>
+    {% empty %}<tr><td colspan="3" class="empty">No uploads in this period.</td></tr>{% endfor %}</tbody></table></section>
+  <section class="card card-flush"><div class="card-head"><h2>Recent system activity</h2><a class="small" href="{% url 'audit:log_list' %}">Audit log</a></div>
+    <ul class="feed">{% for e in recent_activity %}<li class="feed-item"><div class="feed-main"><strong>{{ e.get_action_display }}</strong> <span class="muted small">{{ e.username_snapshot|default:"system" }}{% if e.document_name %} · {{ e.document_name|truncatechars:30 }}{% endif %}</span><div class="muted small">{{ e.created_at|timesince }} ago</div></div></li>
+    {% empty %}<li class="empty">No activity yet.</li>{% endfor %}</ul></section>
+</div>
+<p style="margin-top:1rem"><a href="{% url 'processing:monitor' %}">Open processing job monitoring →</a></p>
+{{ charts|json_script:"charts-data" }}
+{% endblock %}
+{% block extra_js %}<script src="{% static 'vendor/chart.umd.js' %}"></script><script src="{% static 'js/charts.js' %}" defer></script>{% endblock %}

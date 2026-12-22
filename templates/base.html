@@ -1,0 +1,26 @@
+{% load static %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}ADPS{% endblock %} · ADPS</title>
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+  {% block extra_head %}{% endblock %}
+</head>
+<body data-notify-count-url="{% url 'notifications:count' %}">
+  <div class="app">
+    {% include "components/sidebar.html" %}
+    <div class="main">
+      {% include "components/topbar.html" %}
+      <main class="content">
+        {% include "components/messages.html" %}
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+  <div class="sidebar-overlay" data-sidebar-toggle></div>
+  {% include "components/modal.html" %}
+  <script src="{% static 'js/app.js' %}" defer></script>
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

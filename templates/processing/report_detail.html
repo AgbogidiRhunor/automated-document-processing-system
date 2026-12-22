@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% load adps_extras %}
+{% block title %}Report #{{ report.pk }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Processing report #{{ report.pk }}</h1><p class="muted"><a href="{{ document.get_absolute_url }}">{{ document.display_title }}</a> · {{ report.source|default:"manual" }} · {{ report.created_at|date:"j M Y, H:i" }}</p></div>
+  <a class="btn btn-ghost" href="{% url 'processing:report_download' report.pk %}">Download JSON</a></div>
+<div class="grid-2">
+  <section class="card"><h2>Document</h2><dl class="meta">
+    {% for k, v in report.content.document.items %}<dt>{{ k|humanize_key }}</dt><dd>{{ v|default_if_none:"—" }}</dd>{% endfor %}</dl></section>
+  <section class="card"><h2>Processing</h2><dl class="meta">
+    {% for k, v in report.content.processing.items %}<dt>{{ k|humanize_key }}</dt><dd>{{ v|default_if_none:"—" }}</dd>{% endfor %}
+    {% for k, v in report.content.classification.items %}<dt>{{ k|humanize_key }}</dt><dd>{{ v|default_if_none:"—" }}</dd>{% endfor %}</dl></section>
+  <section class="card"><h2>Extracted data</h2><dl class="meta">
+    {% for k, v in report.content.extraction.data.items %}<dt>{{ k|humanize_key }}</dt><dd>{{ v|default_if_none:"—" }}</dd>{% empty %}<dd>No data.</dd>{% endfor %}</dl></section>
+  <section class="card"><h2>Pages</h2>
+    <table class="table"><thead><tr><th>Page</th><th>Method</th><th>Confidence</th><th>Note</th></tr></thead><tbody>
+    {% for p in report.content.pages %}<tr><td>{{ p.page }}</td><td>{{ p.method }}</td><td>{% if p.ocr_confidence is not None %}{{ p.ocr_confidence|floatformat:0 }}%{% else %}—{% endif %}</td><td class="small">{{ p.error|default:"—" }}</td></tr>{% endfor %}
+    </tbody></table></section>
+</div>
+{% endblock %}

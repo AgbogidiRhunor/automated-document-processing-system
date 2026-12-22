@@ -1,0 +1,13 @@
+{# usage: {% include "components/date_filter.html" %} (needs r) #}
+<form method="get" class="range-filter">
+  <div class="seg">
+    <a class="{% if r.preset == '7d' %}active{% endif %}" href="?range=7d">7 days</a>
+    <a class="{% if r.preset == '30d' %}active{% endif %}" href="?range=30d">30 days</a>
+    <a class="{% if r.preset == '90d' %}active{% endif %}" href="?range=90d">90 days</a>
+  </div>
+  <input type="hidden" name="range" value="custom">
+  <input class="input" type="date" name="start" value="{{ r.start|date:'Y-m-d' }}" aria-label="Start date">
+  <span class="muted">to</span>
+  <input class="input" type="date" name="end" value="{{ r.end|date:'Y-m-d' }}" aria-label="End date">
+  <button class="btn btn-ghost btn-sm" type="submit">Apply</button>
+</form>

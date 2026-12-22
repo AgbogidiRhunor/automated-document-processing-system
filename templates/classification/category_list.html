@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Document categories{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Document categories</h1><p class="muted">Categories drive classification and which fields are extracted. The classifier is rule-based (keyword scoring), not an AI model.</p></div>
+  <a class="btn btn-primary" href="{% url 'classification:category_create' %}">New category</a>
+</div>
+<section class="card card-flush"><div class="table-wrap">
+<table class="table">
+  <thead><tr><th>Category</th><th>Extraction profile</th><th>Keywords</th><th>Min score</th><th>Documents</th><th>Status</th><th></th></tr></thead>
+  <tbody>
+  {% for c in categories %}
+    <tr>
+      <td><strong>{{ c.name }}</strong>{% if c.is_fallback %} <span class="badge">Fallback</span>{% endif %}<div class="muted small">{{ c.description }}</div></td>
+      <td>{{ c.get_extraction_profile_display }}</td>
+      <td>{{ c.keywords|length }}</td>
+      <td>{{ c.min_score }}</td>
+      <td>{{ c.doc_count }}</td>
+      <td>{% if c.is_active %}{% include "components/status_badge.html" with status="active" label="Active" %}{% else %}{% include "components/status_badge.html" with status="inactive" label="Inactive" %}{% endif %}</td>
+      <td class="right nowrap">
+        <a class="btn btn-ghost btn-sm" href="{% url 'classification:category_edit' c.pk %}">Edit</a>
+        {% if not c.is_fallback %}
+        <form method="post" action="{% url 'classification:category_delete' c.pk %}" style="display:inline">{% csrf_token %}
+          <button class="btn btn-ghost btn-sm" type="submit" data-confirm="Delete “{{ c.name }}”? Its {{ c.doc_count }} document(s) will become uncategorized." data-confirm-title="Delete category">Delete</button>
+        </form>
+        {% endif %}
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table></div></section>
+{% endblock %}

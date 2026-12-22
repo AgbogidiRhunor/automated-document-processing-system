@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+venv/
+.venv/
+.env
+db.sqlite3
+staticfiles/
+private_media/
+*.log
+.idea/
+.vscode/
+.DS_Store
+celerybeat-schedule*

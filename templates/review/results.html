@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% load adps_extras %}
+{% block title %}Results · {{ document.display_title }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Processing results</h1>
+    <p class="muted"><a href="{{ document.get_absolute_url }}">{{ document.display_title }}</a> · {% include "components/status_badge.html" with status=document.status label=document.get_status_display %}</p>
+  </div>
+  <div class="form-actions wrap">
+    <a class="btn btn-ghost" href="{% url 'documents:export' document.pk 'text' %}">Download text</a>
+    {% if extracted %}<a class="btn btn-ghost" href="{% url 'documents:export' document.pk 'json' %}">Download JSON</a>{% endif %}
+    {% if not document.is_active %}
+    <form method="post" action="{% url 'documents:reprocess' document.pk %}">{% csrf_token %}<input type="hidden" name="next" value="{% url 'review:results' document.pk %}">
+      <button class="btn btn-ghost" type="submit" data-confirm="Run the whole pipeline again (including OCR)? Your corrections are kept." data-confirm-title="Retry processing">{% if document.status == 'failed' %}Retry processing{% else %}Reprocess{% endif %}</button></form>
+    {% endif %}
+  </div>
+</div>
+
+{% if document.last_error %}<div class="message message-error">{{ document.last_error }}</div>{% endif %}
+{% if document.review_reason %}<div class="message message-warning"><span><strong>Needs review:</strong> {{ document.review_reason }}</span></div>{% endif %}
+{% if document.is_active %}<div class="message message-info">This document is still being processed. <a href="">Refresh</a> in a moment.</div>{% endif %}
+
+{% if extracted %}
+<div class="grid-main">
+  <section class="card">
+    <div class="card-head">
+      <h2>{{ extracted.get_profile_display }} · extracted information</h2>
+      {% if extracted.is_confirmed %}<span class="badge badge-completed">Confirmed by {{ extracted.confirmed_by.username|default:"user" }}</span>{% else %}<span class="badge badge-pending">Not confirmed</span>{% endif %}
+    </div>
+    <p class="muted small">Extraction method: {{ extracted.method }}. Values found by pattern matching have <strong>no confidence score</strong>; “Uncertain” values come from heuristics. Nothing is treated as verified until you correct or confirm it.
+      {% if extracted.llm_error %}<br><span class="error">AI provider unavailable: {{ extracted.llm_error }}</span>{% endif %}</p>
+    <form method="post" action="{% url 'review:save' document.pk %}" novalidate>
+      {% csrf_token %}
+      <div class="review-grid">
+      {% for row in rows %}
+        <div class="field review-field {% if row.error %}has-error{% endif %}">
+          <label for="f_{{ row.name }}">{{ row.label }}{% if row.required %}<span class="req">*</span>{% endif %}
+            {% if row.empty %}<span class="badge badge-failed">Missing</span>
+            {% elif row.meta.verified %}<span class="badge badge-completed">{% if row.meta.method == "manual" %}Corrected{% else %}Verified{% endif %}</span>
+            {% elif row.meta.status == "uncertain" %}<span class="badge badge-requires_review">Uncertain</span>
+            {% else %}<span class="badge badge-pending">Unverified</span>{% endif %}
+            {% if row.meta.method == "llm" %}<span class="badge badge-info">AI{% if row.meta.confidence is not None %} {{ row.meta.confidence|floatformat:2 }}{% endif %}</span>{% endif %}
+          </label>
+          {% if row.type == "list" %}<textarea class="input" rows="3" id="f_{{ row.name }}" name="f_{{ row.name }}">{{ row.input_value }}</textarea><div class="help">One per line.</div>
+          {% elif row.type == "date" %}<input class="input" type="date" id="f_{{ row.name }}" name="f_{{ row.name }}" value="{{ row.input_value }}">
+          {% elif row.type == "amount" %}<input class="input" inputmode="decimal" id="f_{{ row.name }}" name="f_{{ row.name }}" value="{{ row.input_value }}">
+          {% elif row.type == "currency" %}<input class="input" maxlength="3" id="f_{{ row.name }}" name="f_{{ row.name }}" value="{{ row.input_value }}" style="text-transform:uppercase">
+          {% else %}<input class="input" id="f_{{ row.name }}" name="f_{{ row.name }}" value="{{ row.input_value }}">{% endif %}
+          {% if row.error %}<p class="error">{{ row.error }}</p>{% endif %}
+          {% if row.changed %}<div class="help">Originally extracted: {% if row.original %}{% if row.type == "list" %}{{ row.original|join:", " }}{% else %}{{ row.original }}{% endif %}{% else %}<em>nothing</em>{% endif %}</div>{% endif %}
+        </div>
+      {% endfor %}
+      </div>
+      {% if issues %}
+      <ul class="issues">
+        {% for i in issues %}<li class="issue-{{ i.severity }}">{{ i.message }}</li>{% endfor %}
+      </ul>
+      {% endif %}
+      <div class="form-actions wrap">
+        <button class="btn btn-primary" type="submit">Save corrections</button>
+      </div>
+    </form>
+    <div class="form-actions wrap" style="margin-top:.75rem">
+      <form method="post" action="{% url 'review:confirm' document.pk %}">{% csrf_token %}
+        <button class="btn btn-ghost" type="submit" data-confirm="Mark the extracted information as correct and final? Save any edits first." data-confirm-title="Confirm extracted data">Confirm as final</button></form>
+      <form method="post" action="{% url 'review:reextract' document.pk %}">{% csrf_token %}
+        <button class="btn btn-ghost" type="submit" data-confirm="Re-run field extraction on the stored text? Fields you corrected are kept." data-confirm-title="Re-extract">Re-extract fields</button></form>
+    </div>
+  </section>
+
+  <aside>
+    <section class="card">
+      <h2>Corrections</h2>
+      <ul class="plain small">
+      {% for c in corrections %}<li><strong>{{ c.field|humanize_key }}</strong>: {{ c.old_value|default_if_none:"—" }} → {{ c.new_value|default_if_none:"—" }}<div class="muted">{{ c.user.username|default:"system" }} · {{ c.created_at|date:"j M H:i" }}</div></li>
+      {% empty %}<li class="muted">No corrections made.</li>{% endfor %}
+      </ul>
+    </section>
+  </aside>
+</div>
+{% elif not document.is_active %}
+<section class="card"><p class="muted">No structured information is available{% if document.status == 'failed' %} because processing failed{% endif %}.</p></section>
+{% endif %}
+
+<section class="card card-flush" style="margin-top:1.25rem">
+  <div class="card-head"><h2>Extracted text by page</h2><span class="muted small">{{ pages|length }} page{{ pages|length|pluralize }}{% if document.ocr_used %} · OCR used{% endif %}</span></div>
+  {% for page in pages %}
+  <details class="page-text"{% if forloop.first %} open{% endif %}>
+    <summary>
+      Page {{ page.page_number }}
+      <span class="badge {% if page.method == 'ocr' %}badge-info{% else %}badge-pending{% endif %}">{{ page.get_method_display }}</span>
+      {% if page.ocr_confidence is not None %}<span class="muted small">confidence {{ page.ocr_confidence|floatformat:0 }}%{% if page.ocr_duration %} · {{ page.ocr_duration|duration }}{% endif %}</span>{% endif %}
+      {% if page.error %}<span class="badge badge-failed">{{ page.error|truncatechars:60 }}</span>{% endif %}
+    </summary>
+    <pre class="text-block">{{ page.text|default:"(no text)" }}</pre>
+  </details>
+  {% empty %}<p class="empty">No text has been extracted yet.</p>{% endfor %}
+</section>
+{% endblock %}

@@ -1,0 +1,18 @@
+<header class="topbar">
+  <button type="button" class="icon-btn menu-btn" data-sidebar-toggle aria-label="Toggle navigation">
+    {% include "components/icon.html" with name="menu" %}
+  </button>
+  <div class="topbar-spacer"></div>
+  <a class="icon-btn bell" href="{% url 'notifications:list' %}" aria-label="Notifications">
+    {% include "components/icon.html" with name="bell" %}
+    {% if unread_notifications %}<span class="bell-dot" data-notify-badge>{{ unread_notifications }}</span>{% else %}<span class="bell-dot" data-notify-badge hidden>0</span>{% endif %}
+  </a>
+  <div class="topbar-user">
+    <span class="user-name">{{ request.user.display_name }}</span>
+    {% if request.user.is_administrator %}<span class="badge badge-info">Admin</span>{% endif %}
+    <form method="post" action="{% url 'accounts:logout' %}">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-ghost btn-sm">{% include "components/icon.html" with name="logout" %} Sign out</button>
+    </form>
+  </div>
+</header>

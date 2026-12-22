@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Users{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Users</h1><p class="muted">{{ page_obj.paginator.count }} registered user{{ page_obj.paginator.count|pluralize }}</p></div></div>
+<form method="get" class="filters">
+  <input class="input" type="search" name="q" value="{{ request.GET.q }}" placeholder="Search name, username or email">
+  <select class="select" name="role">
+    <option value="">All roles</option>
+    {% for value, label in roles %}<option value="{{ value }}" {% if request.GET.role == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+  </select>
+  <select class="select" name="active">
+    <option value="">Any status</option>
+    <option value="1" {% if request.GET.active == "1" %}selected{% endif %}>Active</option>
+    <option value="0" {% if request.GET.active == "0" %}selected{% endif %}>Inactive</option>
+  </select>
+  <button class="btn btn-ghost" type="submit">Filter</button>
+</form>
+<section class="card card-flush">
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>User</th><th>Email</th><th>Role</th><th>Status</th><th>Joined</th><th>Last sign-in</th><th></th></tr></thead>
+      <tbody>
+      {% for u in users %}
+        <tr>
+          <td><strong>{{ u.display_name }}</strong><div class="muted small">@{{ u.username }}</div></td>
+          <td>{{ u.email }}</td>
+          <td>{{ u.get_role_display }}</td>
+          <td>{% if u.is_active %}{% include "components/status_badge.html" with status="active" label="Active" %}{% else %}{% include "components/status_badge.html" with status="inactive" label="Inactive" %}{% endif %}</td>
+          <td>{{ u.date_joined|date:"j M Y" }}</td>
+          <td>{{ u.last_login|date:"j M Y, H:i"|default:"—" }}</td>
+          <td class="right"><a class="btn btn-ghost btn-sm" href="{% url 'accounts:user_edit' u.pk %}">Edit</a></td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="7" class="empty">No users match your filters.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% include "components/pagination.html" %}
+{% endblock %}

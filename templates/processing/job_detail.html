@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% load adps_extras %}
+{% block title %}Job #{{ job.pk }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Processing job #{{ job.pk }}</h1><p class="muted"><a href="{{ document.get_absolute_url }}">{{ document.display_title }}</a> · attempt #{{ job.attempt }}</p></div>
+  <div class="form-actions">
+    {% if not job.is_active %}<form method="post" action="{% url 'processing:retry' job.pk %}">{% csrf_token %}<input type="hidden" name="next" value="{{ document.get_absolute_url }}"><button class="btn btn-primary" type="submit">Retry processing</button></form>{% endif %}
+  </div></div>
+<div class="grid-2">
+  <section class="card"><h2>Summary</h2>
+    <dl class="meta">
+      <dt>Status</dt><dd>{% include "components/status_badge.html" with status=job.status label=job.get_status_display %}</dd>
+      <dt>Stage</dt><dd>{{ job.stage|default:"—" }}</dd>
+      <dt>Queued</dt><dd>{{ job.created_at|date:"j M Y, H:i:s" }}</dd>
+      <dt>Started</dt><dd>{{ job.started_at|date:"j M Y, H:i:s"|default:"—" }}</dd>
+      <dt>Finished</dt><dd>{{ job.finished_at|date:"j M Y, H:i:s"|default:"—" }}</dd>
+      <dt>Duration</dt><dd>{{ job.duration|duration }}</dd>
+      <dt>OCR</dt><dd>{% if job.ocr_used %}{{ job.ocr_pages }} page(s) in {{ job.ocr_duration|duration }}{% else %}Not used{% endif %}</dd>
+      <dt>Triggered by</dt><dd>{{ job.triggered_by.username|default:"system (upload)" }}</dd>
+      {% if job.error %}<dt>Error</dt><dd class="error">{{ job.error }}</dd>{% endif %}
+    </dl></section>
+  <section class="card card-flush"><div class="card-head"><h2>Log</h2></div>
+    <ul class="feed">{% for l in logs %}<li class="feed-item"><div class="feed-main"><span class="badge {% if l.level == 'error' %}badge-failed{% elif l.level == 'warning' %}badge-requires_review{% endif %}">{{ l.level }}</span> <strong>{{ l.stage }}</strong> <span class="muted small">{{ l.created_at|date:"H:i:s" }}</span><div class="small">{{ l.message|truncatechars:600 }}</div></div></li>
+    {% empty %}<li class="empty">No log entries.</li>{% endfor %}</ul></section>
+</div>
+{% endblock %}

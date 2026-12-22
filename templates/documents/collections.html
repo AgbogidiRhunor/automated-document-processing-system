@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Collections{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Collections</h1><p class="muted">Group documents into logical folders. Workflows can move documents into collections automatically.</p></div></div>
+<div class="grid-2">
+  <section class="card card-flush">
+    <ul class="feed">
+    {% for c in collections %}
+      <li class="feed-item">
+        <div class="feed-main"><strong>{{ c.name }}</strong> <span class="muted small">{{ c.doc_count }} document{{ c.doc_count|pluralize }}</span></div>
+        <div class="feed-actions">
+          <a class="btn btn-ghost btn-sm" href="{% url 'documents:library' %}?collection={{ c.pk }}">Open</a>
+          <form method="post" action="{% url 'documents:collection_delete' c.pk %}">{% csrf_token %}
+            <button class="btn btn-ghost btn-sm" type="submit" data-confirm="Delete this collection? The documents themselves are kept." data-confirm-title="Delete collection">Delete</button></form>
+        </div>
+      </li>
+    {% empty %}<li class="empty">No collections yet.</li>{% endfor %}
+    </ul>
+  </section>
+  <section class="card">
+    <h2>New collection</h2>
+    <form method="post" novalidate>{% csrf_token %}
+      {% for field in form %}{% include "components/field.html" %}{% endfor %}
+      <button class="btn btn-primary" type="submit">Create collection</button>
+    </form>
+  </section>
+</div>
+{% endblock %}

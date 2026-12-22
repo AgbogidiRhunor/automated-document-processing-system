@@ -1,0 +1,7 @@
+{% extends "auth_base.html" %}
+{% block title %}Not found{% endblock %}
+{% block content %}
+<h1>Page not found</h1>
+<p class="muted">The page you requested does not exist.</p>
+<p><a href="{% url 'home' %}">Back to the app</a></p>
+{% endblock %}

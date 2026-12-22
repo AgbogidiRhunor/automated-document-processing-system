@@ -1,0 +1,10 @@
+{% if messages %}
+<div class="messages">
+  {% for message in messages %}
+  <div class="message message-{{ message.level_tag }}" role="status">
+    <span>{{ message }}</span>
+    <button type="button" class="message-close" data-dismiss aria-label="Dismiss">&times;</button>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}

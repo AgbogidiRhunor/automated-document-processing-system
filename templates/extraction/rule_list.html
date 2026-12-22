@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Extraction rules{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Extraction rules</h1><p class="muted">Custom patterns run before the built-in ones. Use a new field name to add a field to a profile.</p></div>
+  <a class="btn btn-primary" href="{% url 'extraction:rule_create' %}">New rule</a>
+</div>
+<form method="get" class="filters">
+  <select class="select" name="profile" onchange="this.form.submit()">
+    <option value="">All profiles</option>
+    {% for value, label in profiles %}<option value="{{ value }}" {% if request.GET.profile == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+  </select>
+</form>
+<section class="card card-flush"><div class="table-wrap">
+<table class="table">
+  <thead><tr><th>Profile</th><th>Field</th><th>Type</th><th>Pattern</th><th>Order</th><th>Status</th><th></th></tr></thead>
+  <tbody>
+  {% for r in rules %}
+    <tr>
+      <td>{{ r.get_profile_display }}</td>
+      <td><strong>{{ r.field_name }}</strong>{% if r.is_required %} <span class="badge badge-requires_review">Required</span>{% endif %}</td>
+      <td>{{ r.get_field_type_display }}</td>
+      <td><code class="small">{{ r.pattern|truncatechars:70 }}</code></td>
+      <td>{{ r.order }}</td>
+      <td>{% if r.is_active %}{% include "components/status_badge.html" with status="active" label="Active" %}{% else %}{% include "components/status_badge.html" with status="inactive" label="Inactive" %}{% endif %}</td>
+      <td class="right nowrap">
+        <a class="btn btn-ghost btn-sm" href="{% url 'extraction:rule_edit' r.pk %}">Edit</a>
+        <form method="post" action="{% url 'extraction:rule_delete' r.pk %}" style="display:inline">{% csrf_token %}
+          <button class="btn btn-ghost btn-sm" type="submit" data-confirm="Delete this rule?" data-confirm-title="Delete rule">Delete</button></form>
+      </td>
+    </tr>
+  {% empty %}<tr><td colspan="7" class="empty">No custom rules yet. Built-in patterns are used.</td></tr>
+  {% endfor %}
+  </tbody>
+</table></div></section>
+
+<h2 style="margin-top:2rem">Built-in profiles</h2>
+<div class="grid-3">
+{% for p in builtin %}
+  <section class="card">
+    <h3>{{ p.label }}</h3>
+    <ul class="plain">
+      {% for name, label, ftype, required in p.fields %}<li><code>{{ name }}</code> <span class="muted small">{{ ftype }}{% if required %} · required{% endif %}</span></li>{% endfor %}
+    </ul>
+  </section>
+{% endfor %}
+</div>
+{% endblock %}

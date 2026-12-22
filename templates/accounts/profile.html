@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Profile{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Profile</h1><p class="muted">Manage your personal details.</p></div></div>
+<div class="grid-2">
+  <section class="card">
+    <h2>Personal details</h2>
+    <form method="post" novalidate>
+      {% csrf_token %}
+      {% for error in form.non_field_errors %}<p class="error">{{ error }}</p>{% endfor %}
+      <div class="field"><label>Username</label><input class="input" value="{{ user.username }}" disabled></div>
+      {% for field in form %}{% include "components/field.html" %}{% endfor %}
+      <button type="submit" class="btn btn-primary">Save changes</button>
+    </form>
+  </section>
+  <section class="card">
+    <h2>Account</h2>
+    <dl class="meta">
+      <dt>Role</dt><dd>{{ user.get_role_display }}</dd>
+      <dt>Member since</dt><dd>{{ user.date_joined|date:"j M Y" }}</dd>
+      <dt>Last sign-in</dt><dd>{{ user.last_login|date:"j M Y, H:i"|default:"—" }}</dd>
+    </dl>
+    <a class="btn btn-ghost" href="{% url 'accounts:password_change' %}">Change password</a>
+  </section>
+</div>
+{% endblock %}

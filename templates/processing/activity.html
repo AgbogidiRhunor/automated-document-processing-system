@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}My activity{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Processing history</h1><p class="muted">Your own activity trail. Entries cannot be edited or deleted.</p></div></div>
+{% include "processing/_tabs.html" %}
+<section class="card card-flush"><div class="table-wrap"><table class="table">
+  <thead><tr><th>Time</th><th>Action</th><th>Document</th><th>Details</th></tr></thead>
+  <tbody>
+  {% for e in logs %}
+    <tr><td class="nowrap">{{ e.created_at|date:"j M Y, H:i" }}</td><td>{{ e.get_action_display }}</td>
+      <td>{{ e.document_name|default:"—" }}</td><td>{% if e.details %}<code class="small">{{ e.details }}</code>{% else %}—{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="4" class="empty">No activity recorded yet.</td></tr>{% endfor %}
+  </tbody></table></div></section>
+{% include "components/pagination.html" %}
+{% endblock %}

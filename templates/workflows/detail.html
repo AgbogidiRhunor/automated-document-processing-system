@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% load adps_extras %}
+{% block title %}{{ workflow.name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>{{ workflow.name }}</h1><p class="muted">{{ workflow.description }}</p></div>
+  <div class="form-actions wrap">
+    <form method="post" action="{% url 'workflows:toggle' workflow.pk %}">{% csrf_token %}<input type="hidden" name="next" value="{% url 'workflows:detail' workflow.pk %}"><button class="btn btn-ghost" type="submit">{% if workflow.is_active %}Deactivate{% else %}Activate{% endif %}</button></form>
+    <a class="btn btn-primary" href="{% url 'workflows:edit' workflow.pk %}">Edit</a>
+    <form method="post" action="{% url 'workflows:delete' workflow.pk %}">{% csrf_token %}<button class="btn btn-danger" type="submit" data-confirm="Delete this workflow and its history?" data-confirm-title="Delete workflow">Delete</button></form>
+  </div>
+</div>
+<div class="grid-main">
+  <section class="card">
+    <h2>Definition</h2>
+    <ol class="flow">
+      <li class="flow-step flow-trigger"><span class="flow-tag">When</span> {{ trigger_label }}
+        {% if workflow.trigger_type == "scheduled" %}<div class="muted small">{% if workflow.trigger_config.mode == "interval" %}every {{ workflow.trigger_config.interval_minutes }} minutes{% else %}once at {{ workflow.trigger_config.run_at }}{% endif %}{% if workflow.next_run_at %} · next run {{ workflow.next_run_at|date:"j M Y, H:i" }}{% endif %}</div>{% endif %}</li>
+      {% for c in workflow.conditions %}<li class="flow-step flow-condition"><span class="flow-tag">If</span> {{ condition_labels|get_item:c.type }}: <code>{% for k, v in c.config.items %}{{ k }}={{ v }} {% endfor %}</code></li>{% endfor %}
+      {% for a in workflow.actions.all %}<li class="flow-step flow-action"><span class="flow-tag">{{ forloop.counter }}</span> {{ action_labels|get_item:a.action_type }}{% if a.config %}<div class="muted small"><code>{% for k, v in a.config.items %}{{ k }}={{ v }} {% endfor %}</code></div>{% endif %}</li>{% endfor %}
+    </ol>
+  </section>
+  <aside>
+    <section class="card">
+      <h2>Test run</h2>
+      <p class="muted small">Evaluates the real conditions on a document and shows what each action <em>would</em> do. Nothing is changed.</p>
+      <form method="post" action="{% url 'workflows:test' workflow.pk %}">{% csrf_token %}
+        <div class="field"><select class="select" name="document" required>
+          <option value="">Choose a document…</option>
+          {% for d in test_documents %}<option value="{{ d.pk }}">{{ d.display_title|truncatechars:50 }}</option>{% endfor %}</select></div>
+        <button class="btn btn-primary btn-sm" type="submit">Run test</button>
+      </form>
+    </section>
+    <section class="card" style="margin-top:1rem">
+      <h2>Statistics</h2>
+      <dl class="meta"><dt>Succeeded</dt><dd>{{ stats.success|default:0 }}</dd><dt>Failed</dt><dd>{{ stats.failed|default:0 }}</dd><dt>Skipped</dt><dd>{{ stats.skipped|default:0 }}</dd><dt>Last run</dt><dd>{{ workflow.last_run_at|date:"j M Y, H:i"|default:"—" }}</dd></dl>
+      {% if followups %}<h3>Pending follow-ups</h3><ul class="plain small">{% for f in followups %}<li>{{ f.action_type }} · {{ f.run_at|date:"j M, H:i" }}</li>{% endfor %}</ul>{% endif %}
+    </section>
+  </aside>
+</div>
+<section class="card card-flush" style="margin-top:1.25rem">
+  <div class="card-head"><h2>Execution history</h2></div>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>When</th><th>Document</th><th>Event</th><th>Result</th><th>Duration</th><th></th></tr></thead><tbody>
+    {% for e in executions %}
+      <tr><td class="nowrap">{{ e.created_at|date:"j M, H:i:s" }}</td>
+        <td>{% if e.document %}<a href="{{ e.document.get_absolute_url }}">{{ e.document_name|truncatechars:36 }}</a>{% else %}{{ e.document_name|default:"(deleted)" }}{% endif %}</td>
+        <td>{{ e.trigger_event }}{% if e.is_test %} <span class="badge badge-info">test</span>{% endif %}</td>
+        <td>{% include "components/status_badge.html" with status=e.status label=e.get_status_display %}</td>
+        <td>{{ e.duration|duration }}</td>
+        <td class="right"><a class="btn btn-ghost btn-sm" href="{% url 'workflows:execution' e.pk %}">Details</a></td></tr>
+    {% empty %}<tr><td colspan="6" class="empty">This workflow has not run yet.</td></tr>{% endfor %}
+    </tbody></table></div>
+</section>
+{% include "components/pagination.html" %}
+{% endblock %}
